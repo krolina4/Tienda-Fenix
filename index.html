@@ -328,6 +328,7 @@
     <div class="products-link-row">
       <button class="btn-products-link" id="openHistoryBtn">🔍 Historial completo</button>
       <button class="btn-products-link" id="exportBtn">⬇️ Exportar</button>
+      <button class="btn-products-link" id="exportBalancesBtn">💰 Saldos</button>
     </div>
     <div class="list" id="residentList"></div>
     <div class="archive-toggle-row">
@@ -1482,6 +1483,29 @@ document.getElementById('exportBtn').addEventListener('click', ()=>{
   const a = document.createElement('a');
   a.href = url;
   a.download = 'tienda-historial-' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+// ---- Exportar solo saldos ----
+document.getElementById('exportBalancesBtn').addEventListener('click', ()=>{
+  const residents = Object.values(data.residents).sort((a,b)=> a.number - b.number);
+  if(residents.length === 0){ toast('Todavía no hay saldos para exportar.'); return; }
+  const now = new Date();
+  const two = n => String(n).padStart(2,'0');
+  const day = now.getFullYear() + '-' + two(now.getMonth()+1) + '-' + two(now.getDate());
+  const rows = [['Número','Nombre','Saldo','Archivado','Fecha de la copia']];
+  residents.forEach(r=>{
+    rows.push([r.number, r.name, residentBalance(r), r.archived ? 'Sí' : 'No', now.toLocaleString('es-CL')]);
+  });
+  const csv = rows.map(row => row.map(csvEscape).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'tienda-saldos-' + day + '.csv';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
